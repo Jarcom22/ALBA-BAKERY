@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekap Gaji - ALBA BAKERY</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background-color: #f0f2f5; color: #333; padding: 30px; }
+        .container { max-width: 1250px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h2 { color: #1a73e8; font-weight: 600; font-size: 28px; }
+        .header p { color: #666; font-size: 14px; }
+        
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 25px; margin-bottom: 30px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; align-items: end; }
+        .input-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #444; }
+        .input-group input { width: 100%; padding: 10px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .input-group input:focus { border-color: #1a73e8; outline: none; box-shadow: 0 0 0 3px rgba(26,115,232,0.1); }
+        
+        button { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px; transition: all 0.3s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-tambah { background: #1a73e8; color: white; height: 42px; width: 100%; }
+        .btn-tambah:hover { background: #1557b0; }
+        
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .table-header h3 { font-size: 18px; color: #444; }
+        .btn-excel { background: #107c41; color: white; padding: 8px 16px; font-size: 13px; }
+        .btn-excel:hover { background: #0c5e31; }
+
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 13px; }
+        th { background: #ffeb3b; color: #333; padding: 12px 10px; text-align: center; border: 1px solid #ddd; font-weight: 600; }
+        td { padding: 10px; border: 1px solid #ddd; vertical-align: middle; }
+        
+        .row-data:hover { background: #f9f9f9; }
+        .nama-karyawan { font-weight: 600; background: #fff; vertical-align: top; text-transform: uppercase; }
+        
+        .summary-label { text-align: right; font-weight: 600; background: #f1f3f4; }
+        .summary-value { text-align: right; font-weight: 600; }
+        .sisa-gaji-row { background: #d0e2f3 !important; }
+        
+        .input-table { width: 100px; padding: 5px; border: 1px solid #ccc; border-radius: 4px; text-align: right; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        
+        .btn-hapus { background: #ea4335; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; border: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2><i class="fas fa-users"></i> Rekap Gaji Karyawan ALBA BAKERY</h2>
+        <p>Sistem pencatatan waktu otomatis dengan format laporan Excel Bergaris</p>
+    </div>
+
+    <div class="card">
+        <div class="form-grid">
+            <div class="input-group">
+                <label>Tanggal</label>
+                <input type="date" id="tanggal">
+            </div>
+            <div class="input-group">
+                <label>Nama Karyawan</label>
+                <input type="text" id="nama" placeholder="Masukkan nama..." autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>Jam Masuk</label>
+                <input type="time" id="masuk" value="07:00">
+            </div>
+            <div class="input-group">
+                <label>Jam Keluar</label>
+                <input type="time" id="keluar" value="17:00">
+            </div>
+            <div class="input-group">
+                <button class="btn-tambah" onclick="tambahData()">
+                    <i class="fas fa-plus"></i> Masukkan Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-header">
+            <h3>Data Rekapitulasi</h3>
+            <button class="btn-excel" onclick="exportKeExcel()">
+                <i class="fas fa-file-excel"></i> Export ke Excel (Format Rapi)
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table id="tabel">
+                <thead>
+                    <tr>
+                        <th>NAMA</th>
+                        <th>TANGGAL</th>
+                        <th>JAM KERJA</th>
+                        <th>MENIT<br>POKOK</th>
+                        <th>MENIT<br>LEMBUR</th>
+                        <th>GAJI POKOK<br>(Rp125)</th>
+                        <th>GAJI LEMBUR<br>(Rp100)</th>
+                        <th>TOTAL HARIAN</th>
+                        <th>AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="tabel-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let dataKaryawan = {};
+
+    document.getElementById('tanggal').valueAsDate = new Date();
+
+    function ubahKeMenit(waktu){
+        let bagian = waktu.split(":");
+        return (parseInt(bagian[0])*60) + parseInt(bagian[1]);
+    }
+
+    function formatRupiahHTML(angka) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka).replace(/\u00A0/g, " ");
+    }
+
+    function formatRupiahCSV(angka) {
+        return "Rp " + angka.toLocaleString('id-ID');
+    }
+
+    function hitungHarian(masuk, keluar){
+        const UPAH_PER_MENIT = 125, LEMBUR_PER_MENIT = 100, JAM_NORMAL = 10;
+        let menitMasuk = ubahKeMenit(masuk), menitKeluar = ubahKeMenit(keluar);
+        
+        if(menitKeluar < menitMasuk) menitKeluar += 24*60;
+        
+        let totalMenit = menitKeluar - menitMasuk;
+        let menitPokok = 0, menitLembur = 0;
+        let batasNormal = JAM_NORMAL * 60;
+
+        if(totalMenit <= batasNormal) {
+            menitPokok = totalMenit;
+        } else {
+            menitPokok = batasNormal;
+            menitLembur = totalMenit - batasNormal;
+        }
+
+        let jamString = Math.floor(totalMenit / 60) + "JAM " + (totalMenit % 60 > 0 ? (totalMenit % 60) + "M" : "");
+        let gajiPokok = menitPokok * UPAH_PER_MENIT;
+        let gajiLembur = menitLembur * LEMBUR_PER_MENIT;
+        let totalHarian = gajiPokok + gajiLembur;
+
+        return { masuk, keluar, jamString, menitPokok, menitLembur, gajiPokok, gajiLembur, totalHarian };
+    }
+
+    function tambahData(){
+        let tanggal = document.getElementById("tanggal").value;
+        let nama = document.getElementById("nama").value.toUpperCase().trim();
+        let masuk = document.getElementById("masuk").value;
+        let keluar = document.getElementById("keluar").value;
+
+        if(tanggal === "" || nama === "") {
+            alert("Tanggal dan Nama tidak boleh kosong!");
+            return;
+        }
+
+        let hasil = hitungHarian(masuk, keluar);
+        hasil.tanggal = tanggal;
+
+        if(!dataKaryawan[nama]) {
+            dataKaryawan[nama] = { records: [], bonus: 0, kasbon: 0 };
+        }
+
+        dataKaryawan[nama].records.push(hasil);
+        dataKaryawan[nama].records.sort(function(a, b) { return new Date(a.tanggal) - new Date(b.tanggal); });
+
+        document.getElementById("nama").value = "";
+        renderTabel();
+    }
+
+    function hapusBaris(nama, index) {
+        if(confirm("Hapus catatan harian ini?")) {
+            dataKaryawan[nama].records.splice(index, 1);
+            if(dataKaryawan[nama].records.length === 0) {
+                delete dataKaryawan[nama];
+            }
+            renderTabel();
+        }
+    }
+
+    function updateFinansial(nama, jenis, elemen) {
+        let nilai = parseInt(elemen.value) || 0;
+        dataKaryawan[nama][jenis] = nilai;
+        renderTabel(); 
+    }
+
+    function renderTabel() {
+        let tbody = document.getElementById("tabel-body");
+        tbody.innerHTML = "";
+
+        for (let nama in dataKaryawan) {
+            let profil = dataKaryawan[nama];
+            let totalGajiPokok = 0;
+            let totalGajiLembur = 0;
+
+            profil.records.forEach(function(rekord, index) {
+                totalGajiPokok += rekord.gajiPokok;
+                totalGajiLembur += rekord.gajiLembur;
+
+                let tr = document.createElement("tr");
+                tr.className = "row-data";
+
+                if (index === 0) {
+                    let tdNama = document.createElement("td");
+                    tdNama.className = "nama-karyawan";
+                    tdNama.rowSpan = profil.records.length; 
+                    tdNama.innerText = nama;
+                    tr.appendChild(tdNama);
+                }
+
+                let rowHTML = [];
+                rowHTML.push('<td class="text-center">' + rekord.tanggal.split('-').reverse().join('/') + '</td>');
+                rowHTML.push('<td class="text-center">' + rekord.jamString + '</td>');
+                rowHTML.push('<td class="text-center">' + rekord.menitPokok + '</td>');
+                rowHTML.push('<td class="text-center">' + (rekord.menitLembur || '') + '</td>');
+                rowHTML.push('<td class="text-right">' + formatRupiahHTML(rekord.gajiPokok) + '</td>');
+                rowHTML.push('<td class="text-right">' + formatRupiahHTML(rekord.gajiLembur) + '</td>');
+                rowHTML.push('<td class="text-right"><strong>' + formatRupiahHTML(rekord.totalHarian) + '</strong></td>');
+                rowHTML.push('<td class="text-center"><button class="btn-hapus" onclick="hapusBaris(\'' + nama + '\', ' + index + ')"><i class="fas fa-times"></i></button></td>');
+                
+                tr.innerHTML += rowHTML.join('');
+                tbody.appendChild(tr);
+            });
+
+            let totalDiterima = totalGajiPokok + totalGajiLembur + profil.bonus - profil.kasbon;
+            
+            let summaryHTML = [];
+            summaryHTML.push('<tr><td colspan="4" style="border:none;"></td><td class="summary-label">GAJI POKOK</td><td colspan="2" class="summary-value">' + formatRupiahHTML(totalGajiPokok) + '</td><td colspan="2" style="border:none;"></td></tr>');
+            summaryHTML.push('<tr><td colspan="4" style="border:none;"></td><td class="summary-label">GAJI LEMBUR</td><td colspan="2" class="summary-value">' + formatRupiahHTML(totalGajiLembur) + '</td><td colspan="2" style="border:none;"></td></tr>');
+            summaryHTML.push('<tr><td colspan="4" style="border:none;"></td><td class="summary-label">BONUS</td><td colspan="2" class="summary-value"><input type="number" class="input-table" value="' + (profil.bonus || '') + '" placeholder="0" onchange="updateFinansial(\'' + nama + '\', \'bonus\', this)"></td><td colspan="2" style="border:none;"></td></tr>');
+            summaryHTML.push('<tr><td colspan="4" style="border:none;"></td><td class="summary-label">CASH BON</td><td colspan="2" class="summary-value"><input type="number" class="input-table" value="' + (profil.kasbon || '') + '" placeholder="0" onchange="updateFinansial(\'' + nama + '\', \'kasbon\', this)"></td><td colspan="2" style="border:none;"></td></tr>');
+            summaryHTML.push('<tr class="sisa-gaji-row"><td colspan="4" style="border:none; background:#fff;"></td><td class="summary-label" style="background:transparent;">SISA GAJI</td><td colspan="2" class="summary-value" style="color: ' + (totalDiterima < 0 ? 'red' : '#1a73e8') + ';">' + formatRupiahHTML(totalDiterima) + '</td><td colspan="2" style="border:none; background:#fff; font-weight:bold; color:green;">' + (totalDiterima >= 0 ? 'LUNAS' : '') + '</td></tr>');
+            summaryHTML.push('<tr><td colspan="9" style="border:none; height: 20px;"></td></tr>');
+            
+            tbody.innerHTML += summaryHTML.join('');
+        }
+    }
+
+    function exportKeExcel() {
+        let excelLines = [];
+        excelLines.push('<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">');
+        excelLines.push('<head><meta charset="UTF-8"></head>');
+        excelLines.push('<body>');
+        excelLines.push('<table border="1" style="border-collapse: collapse; font-family: Calibri, sans-serif; font-size: 11pt;">');
+        excelLines.push('<thead><tr style="background-color: #ffff00; font-weight: bold; text-align: center;">');
+        excelLines.push('<th style="padding: 5px;">NAMA</th><th style="padding: 5px;">TANGGAL</th><th style="padding: 5px;">JAM KERJA</th><th style="padding: 5px;">MENIT POKOK</th><th style="padding: 5px;">MENIT LEMBUR</th><th style="padding: 5px;">GAJI POKOK Rp125</th><th style="padding: 5px;">GAJI LEMBUR Rp100</th><th style="padding: 5px;">TOTAL HARIAN</th>');
+        excelLines.push('</tr></thead><tbody>');
+
+        for (let nama in dataKaryawan) {
+            let profil = dataKaryawan[nama];
+            let totalGajiPokok = 0;
+            let totalGajiLembur = 0;
+
+            profil.records.forEach(function(rekord, index) {
+                totalGajiPokok += rekord.gajiPokok;
+                totalGajiLembur += rekord.gajiLembur;
+
+                let barisNama = (index === 0) ? '<td rowspan="' + profil.records.length + '" style="vertical-align: top; font-weight: bold;">' + nama + '</td>' : '';
+
+                excelLines.push('<tr>');
+                excelLines.push(barisNama);
+                excelLines.push('<td style="text-align: center;">&nbsp;' + rekord.tanggal.split('-').reverse().join('/') + '</td>');
+                excelLines.push('<td style="text-align: center;">' + rekord.jamString + '</td>');
+                excelLines.push('<td style="text-align: center;">' + rekord.menitPokok + '</td>');
+                excelLines.push('<td style="text-align: center;">' + (rekord.menitLembur || '') + '</td>');
+                excelLines.push('<td style="text-align: right;">' + formatRupiahCSV(rekord.gajiPokok) + '</td>');
+                excelLines.push('<td style="text-align: right;">' + formatRupiahCSV(rekord.gajiLembur) + '</td>');
+                excelLines.push('<td style="text-align: right; font-weight: bold;">' + formatRupiahCSV(rekord.totalHarian) + '</td>');
+                excelLines.push('</tr>');
+            });
+
+            let totalDiterima = totalGajiPokok + totalGajiLembur + profil.bonus - profil.kasbon;
+            let statusLunas = totalDiterima >= 0 ? '<b style="color: green;">LUNAS</b>' : '';
+
+            excelLines.push('<tr><td colspan="3" style="border:none;"></td><td style="background-color: #e2e2e2; font-weight: bold; text-align: right; border: 1px solid #000;">GAJI POKOK</td><td style="background-color: #f9f9f9; text-align: right; border: 1px solid #000;">' + formatRupiahCSV(totalGajiPokok) + '</td><td colspan="3" style="border:none;"></td></tr>');
+            excelLines.push('<tr><td colspan="3" style="border:none;"></td><td style="background-color: #e2e2e2; font-weight: bold; text-align: right; border: 1px solid #000;">GAJI LEMBUR</td><td style="background-color: #f9f9f9; text-align: right; border: 1px solid #000;">' + formatRupiahCSV(totalGajiLembur) + '</td><td colspan="3" style="border:none;"></td></tr>');
+            excelLines.push('<tr><td colspan="3" style="border:none;"></td><td style="background-color: #e2e2e2; font-weight: bold; text-align: right; border: 1px solid #000;">BONUS</td><td style="background-color: #f9f9f9; text-align: right; border: 1px solid #000;">' + formatRupiahCSV(profil.bonus || 0) + '</td><td colspan="3" style="border:none;"></td></tr>');
+            excelLines.push('<tr><td colspan="3" style="border:none;"></td><td style="background-color: #e2e2e2; font-weight: bold; text-align: right; border: 1px solid #000;">CASH BON</td><td style="background-color: #f9f9f9; text-align: right; border: 1px solid #000;">' + formatRupiahCSV(profil.kasbon || 0) + '</td><td colspan="3" style="border:none;"></td></tr>');
+            excelLines.push('<tr><td colspan="3" style="border:none;"></td><td style="background-color: #c9daf8; font-weight: bold; text-align: right; border: 1px solid #000;">SISA GAJI</td><td style="background-color: #c9daf8; text-align: right; font-weight: bold; border: 1px solid #000;">' + formatRupiahCSV(totalDiterima) + '</td><td style="text-align: center; border:none;">' + statusLunas + '</td><td colspan="2" style="border:none;"></td></tr>');
+            excelLines.push('<tr><td colspan="8" style="border:none; height: 20px;"></td></tr>');
+        }
+
+        // BAGIAN INI YANG DIUBAH UNTUK MENGAKALI LIVE SERVER
+        excelLines.push('</tb' + 'ody></ta' + 'ble></bo' + 'dy></ht' + 'ml>');
+
+        let tableHTML = excelLines.join('');
+        let blob = new Blob([tableHTML], { type: 'application/vnd.ms-excel' });
+        let downloadLink = document.createElement("a");
+        downloadLink.download = "Laporan_Gaji_ALBA_BAKERY.xls";
+        downloadLink.href = window.URL.createObjectURL(blob);
+        downloadLink.style.display = "none";
+        
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    }
+</script>
+
+</body>
+</html>
